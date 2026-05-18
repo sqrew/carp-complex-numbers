@@ -1,0 +1,77 @@
+(load "Test.carp")
+(use Test)
+(load "complex.carp")
+(use Complex)
+
+(def epsilon 0.000001)
+
+;; Helper: shortcut for Complex.init
+(defn c [r i] (Complex.init r i))
+
+;; Helper: custom assertion for complex approximation
+(defn assert-complex-approx [test expected actual eps msg]
+  (assert-true test (Complex.approx expected actual eps) msg))
+
+(deftest complex-test
+  (let [s1 (assert-equal complex-test &(c 0.0 0.0) &(Complex.zero) "zero is 0 + 0i")
+        s2 (assert-equal &s1 &(c 1.0 0.0) &(Complex.one) "one is 1 + 0i")
+        s3 (assert-equal &s2 &(c 0.0 1.0) &(Complex.i) "i is 0 + 1i")
+        
+        ;; Arithmetic
+        c1 (c 1.0 2.0)
+        c2 (c 3.0 4.0)
+        s4 (assert-equal &s3 &(c 4.0 6.0) &(Complex.+ &c1 &c2) "addition works")
+        s5 (assert-equal &s4 &(c -2.0 -2.0) &(Complex.- &c1 &c2) "subtraction works")
+        s6 (assert-equal &s5 &(c -5.0 10.0) &(Complex.* &c1 &c2) "multiplication works")
+        s7 (assert-complex-approx &s6 &(c 0.44 0.08) &(Complex./ &c1 &c2) epsilon "division works")
+
+        ;; Division Stability
+        s8 (assert-complex-approx &s7 &(c 0.5 1.0) &(Complex./ &c1 &(c 2.0 0.0)) epsilon "division by real works")
+        s9 (assert-complex-approx &s8 &(c 1.0 -0.5) &(Complex./ &c1 &(c 0.0 2.0)) epsilon "division by imag works")
+        s10 (assert-complex-approx &s9 &(c 0.44 0.08) &(Complex./ &(c -1.0 -2.0) &(c -3.0 -4.0)) epsilon "division with negatives works")
+
+        ;; Scalar Operations
+        sc (c 2.0 4.0)
+        scalar 2.0
+        s11 (assert-equal &s10 &(c 4.0 4.0) &(Complex.scalar-add &sc scalar) "scalar-add works")
+        s12 (assert-equal &s11 &(c 0.0 4.0) &(Complex.scalar-sub &sc scalar) "scalar-sub works")
+        s13 (assert-equal &s12 &(c 4.0 8.0) &(Complex.scalar-mul &sc scalar) "scalar-mul works")
+        s14 (assert-equal &s13 &(c 1.0 2.0) &(Complex.scalar-div &sc scalar) "scalar-div works")
+        s15 (assert-complex-approx &s14 &(c 1.0 2.0) &(Complex.scalar-over 10.0 &(c 2.0 -4.0)) epsilon "scalar-over works")
+
+        ;; Identities
+        ident-z (c 3.0 4.0)
+        s16 (assert-complex-approx &s15 &(Complex.one) &(Complex.* &ident-z &(Complex.recip &ident-z)) epsilon "Reciprocal identity: z * 1/z ≈ 1")
+        
+        ident-conj (Complex.* &ident-z &(Complex.conj &ident-z))
+        s17 (assert-true &s16 (< (Double.abs (- (Complex.norm &ident-z) @(Complex.real &ident-conj))) epsilon) "Conjugate identity: real part ≈ norm")
+        s18 (assert-true &s17 (< (Double.abs @(Complex.imag &ident-conj)) epsilon) "Conjugate identity: imag part ≈ 0")
+
+        ;; Magnitude/Phase
+        s19 (assert-equal &s18 25.0 (Complex.norm &ident-z) "norm works")
+        s20 (assert-equal &s19 5.0 (Complex.abs &ident-z) "abs works")
+        s21 (assert-true &s20 (< (Double.abs (- (Complex.arg &(Complex.i)) (* 0.5 3.1415926535))) epsilon) "arg works for i")
+
+        ;; Math Functions
+        pi 3.1415926535
+        s22 (assert-complex-approx &s21 &(c -1.0 0.0) &(Complex.exp &(c 0.0 pi)) epsilon "exp(i*pi) ≈ -1")
+        s23 (assert-complex-approx &s22 &(c 0.0 (* 0.5 pi)) &(Complex.ln &(Complex.i)) epsilon "ln(i) ≈ i*pi/2")
+        
+        sqrt-z (c -4.0 2.0)
+        sqrt-res (Complex.sqrt &sqrt-z)
+        s24 (assert-complex-approx &s23 &(c 0.0 2.0) &(Complex.sqrt &(c -4.0 0.0)) epsilon "sqrt(-4) = 2i")
+        s25 (assert-complex-approx &s24 &sqrt-z &(Complex.* &sqrt-res &sqrt-res) epsilon "Roundtrip sqrt: z ≈ sqrt(z)^2")
+        
+        s26 (assert-equal &s25 &(c -1.0 0.0) &(Complex.powi &(Complex.i) 2) "i^2 = -1")
+        s27 (assert-equal &s26 &(Complex.one) &(Complex.powi &(Complex.i) 4) "i^4 = 1")
+        
+        pow-z (c 1.2 3.4)
+        s28 (assert-complex-approx &s27 &(Complex.powi &pow-z 3) &(Complex.pow &pow-z &(Complex.from-real 3.0)) epsilon "pow/powi consistency: z^3 ≈ z^(3+0i)")
+
+        ;; Trig Identity: sin^2(z) + cos^2(z) ≈ 1
+        trig-z (c 1.0 2.0)
+        sz (Complex.sin &trig-z)
+        cz (Complex.cos &trig-z)
+        trig-res (Complex.+ &(Complex.* &sz &sz) &(Complex.* &cz &cz))
+        s29 (assert-complex-approx &s28 &(Complex.one) &trig-res epsilon "Trig identity: sin^2(z) + cos^2(z) ≈ 1")]
+    s29))
