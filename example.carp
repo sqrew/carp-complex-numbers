@@ -1,0 +1,45 @@
+;; example.carp — A quick demonstration of the Complex numbers library
+(load "complex.carp")
+(use Complex)
+
+(defn main []
+  (do
+    (IO.println "--- Complex Numbers Library Demo ---")
+
+    ;; 1. Basic Arithmetic
+    (let [c1 (Complex.init 1.0 2.0)
+          c2 (Complex.init 3.0 4.0)]
+      (do
+        (IO.print "c1: ") (IO.println &(Complex.str &c1))
+        (IO.print "c2: ") (IO.println &(Complex.str &c2))
+        (IO.print "c1 + c2: ") (IO.println &(Complex.str &(Complex.+ &c1 &c2)))
+        (IO.print "c1 * c2: ") (IO.println &(Complex.str &(Complex.* &c1 &c2)))))
+
+    (IO.println "")
+
+    ;; 2. Euler's Identity: e^(i*pi) = -1
+    (let [pi 3.1415926535
+          euler (Complex.exp &(Complex.from-imag pi))]
+      (do
+        (IO.print "e^(i*pi): ") (IO.println &(Complex.str &euler))))
+
+    (IO.println "")
+
+    ;; 3. Polar Coordinates
+    (let [radius 2.0
+          angle (* 0.25 3.1415926535) ; 45 degrees
+          z (Complex.from-polar radius angle)]
+      (do
+        (IO.print "Polar(2.0, 45°): ") (IO.println &(Complex.str &z))
+        (IO.print "Magnitude: ") (IO.println &(Double.str (Complex.abs &z)))))
+
+    (IO.println "")
+
+    ;; 4. Powers
+    (let [z (Complex.init 1.0 1.0)
+          z8 (Complex.powi &z 8)]
+      (do
+        (IO.print "(1 + i)^8: ") (IO.println &(Complex.str &z8))))
+
+    (IO.println "\nDemo complete!"))
+)
